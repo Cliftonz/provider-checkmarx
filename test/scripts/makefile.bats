@@ -16,3 +16,10 @@ load helpers
   [ "$status" -eq 0 ]
   [[ "$output" == *"E2E_PACKAGE=xpkg.upbound.io/cliftonz/provider-checkmarx:v0.1.0 test/harness/e2e.sh"* ]]
 }
+
+@test "Makefile pins Crossplane 2.5.0 for the control plane and the CLI" {
+  run grep -E '^CROSSPLANE_VERSION = 2\.5\.0$' "$ROOT/Makefile"
+  [ "$status" -eq 0 ]
+  run grep -E '^CROSSPLANE_CLI_VERSION = v2\.5\.0$' "$ROOT/Makefile"
+  [ "$status" -eq 0 ]
+}

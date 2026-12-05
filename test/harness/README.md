@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # Checkmarx One test harness
 
-A kind cluster named `checkmarx-e2e` that end to end tests run against. Crossplane and the provider are installed into it by `e2e.sh`. By default no Checkmarx One tenant is involved: the run proves the package installs and the `ProviderConfig` reconciles. Live mode runs the examples against a real tenant.
+A kind cluster named `checkmarx-e2e` that end to end tests run against. Crossplane and the provider are installed into it by `e2e.sh`. By default no Checkmarx One tenant is involved: the run proves the package installs with its runtime scaled to zero, that activating the Project MRD through `mrap.yaml` scales the runtime up, and that the `ProviderConfig` reconciles. Live mode runs the examples against a real tenant.
 
 ## Run
 

@@ -33,7 +33,7 @@ GO_SUBDIRS += cmd internal apis
 # Setup Kubernetes tools
 
 KIND_VERSION = v0.32.0
-CROSSPLANE_CLI_VERSION = v2.2.1
+CROSSPLANE_CLI_VERSION = v2.5.0
 -include build/makelib/k8s_tools.mk
 
 # ====================================================================================
@@ -54,7 +54,7 @@ XPKGS = $(PROJECT_NAME)
 # ====================================================================================
 # Setup E2E
 
-CROSSPLANE_VERSION = 2.2.1
+CROSSPLANE_VERSION = 2.5.0
 -include build/makelib/controlplane.mk
 -include build/makelib/local.xpkg.mk
 

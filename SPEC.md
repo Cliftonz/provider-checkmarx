@@ -229,7 +229,7 @@ No live Checkmarx tenant is available.
 | Unit | `go test` with `httptest` fakes | One named test per behavior: external clients, both token grants, token caching, the 30-second refresh threshold and the single exchange after a `401`, each HTTP status convention, each credential sentinel error, the malformed `apiKey` rejection, tenant escaping, one exchange under concurrency, cache pruning, the zero `expires_in` case, the panics on an unknown ProviderConfig kind and on factory failure, sensitive input hash drift, singleton adoption and no-op delete |
 | CRD validation | envtest | Every CEL rule, including `name` immutability |
 | Scripts | bats, shellcheck | `hack/` scripts |
-| End to end | kind | Installs the package with placeholder credentials and asserts the `in-use.crossplane.io` finalizer on the default `ProviderConfig`; proves the config controller runs, nothing more |
+| End to end | kind | Installs the package with placeholder credentials under Crossplane 2.5.0 with the chart's default activation policy deleted; proves the safe-start runtime stays at zero replicas until the Project MRD is activated, scales up once it is, and that the `ProviderConfig` reconciles |
 | Live end to end | `e2e-live.yaml` | Gated on repository secrets being present; runs every example under `examples/namespaced` that lacks the manual-intervention annotation, using API key credentials only |
 
 Controller registration is unit-tested with an unstarted controller-runtime manager pointed at an unreachable address, proving registration through duplicate-name errors, so the `internal/controller` package test passes once per process and CI runs it once.

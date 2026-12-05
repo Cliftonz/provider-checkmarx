@@ -41,16 +41,30 @@ example() {
   [ "$output" = "$(printf 'examples/namespaced/application/v1alpha1/application.yaml\nexamples/namespaced/project/v1alpha1/project.yaml')" ]
 }
 
-e2e() {
-  mkdir -p test/harness/.out
+stub_harness_environment() {
+  mkdir -p test/harness/.out apis internal cmd/provider package cluster/images
+  touch go.mod go.sum
   cp "$ROOT/test/harness/e2e.sh" "$ROOT/test/harness/examples.sh" "$ROOT/test/harness/setup.sh" "$ROOT/test/harness/runtimeconfig.yaml" test/harness/
   echo '{"baseUrl":"b","iamUrl":"i","tenant":"t","apiKey":"k"}' > test/harness/.out/credentials.json
   example project project
   example application application
   stub kind
   stub make
-  stub kubectl 'if [ "${*: -2}" = "-f -" ]; then cat >> applied.yaml; fi'
+  stub kubectl 'if [ "${*: -2}" = "-f -" ]; then cat >> applied.yaml; fi; if [ "$1" = get ]; then echo provider-checkmarx-abc123; fi'
+}
+
+e2e() {
+  stub_harness_environment
   E2E_PACKAGE=xpkg.upbound.io/cliftonz/provider-checkmarx:v9.9.9 run test/harness/e2e.sh
+}
+
+assert_calls_in_order() {
+  local prev=0 n
+  for pattern in "$@"; do
+    n=$(grep -n -m1 -F -- "$pattern" "$CALLS" | cut -d: -f1)
+    { [ -n "$n" ] && [ "$n" -gt "$prev" ]; } || { echo "missing or out of order: $pattern"; return 1; }
+    prev=$n
+  done
 }
 
 @test "package mode installs the given package instead of building" {
@@ -81,4 +95,50 @@ e2e() {
   grep -q '^make uptest.*examples/namespaced/application/v1alpha1/application.yaml' "$CALLS"
   grep -q '^make uptest.*examples/namespaced/project/v1alpha1/project.yaml' "$CALLS"
   ! grep -q 'wait.*providerconfig' "$CALLS"
+}
+
+@test "kind mode deletes the chart default activation policy once Crossplane is available and before the Provider is applied" {
+  e2e
+  [ "$status" -eq 0 ]
+  assert_calls_in_order 'kubectl -n crossplane-system wait --for=condition=Available deployment --all' \
+    'kubectl delete managedresourceactivationpolicy.apiextensions.crossplane.io default' \
+    'kubectl apply -f -'
+  ! grep -q 'ignore-not-found' "$CALLS"
+}
+
+@test "kind mode deletes the chart default activation policy before a locally built provider is deployed" {
+  stub_harness_environment
+  run test/harness/e2e.sh
+  [ "$status" -eq 0 ]
+  assert_calls_in_order 'kubectl -n crossplane-system wait --for=condition=Available deployment --all' \
+    'kubectl delete managedresourceactivationpolicy.apiextensions.crossplane.io default' \
+    'make e2e.provider'
+}
+
+@test "kind mode proves the runtime waits at zero replicas until the Project MRD is activated and scales up before the ProviderConfig check" {
+  e2e
+  [ "$status" -eq 0 ]
+  assert_calls_in_order 'kubectl wait provider.pkg provider-checkmarx --for condition=Healthy' \
+    'kubectl wait providerrevision.pkg -l pkg.crossplane.io/package=provider-checkmarx --for=jsonpath={.status.conditions[?(@.type=="RuntimeActive")].reason}=AwaitingActivation' \
+    'kubectl get provider.pkg provider-checkmarx -o jsonpath={.status.currentRevision}' \
+    'kubectl -n crossplane-system wait deployment/provider-checkmarx-abc123 --for=jsonpath={.spec.replicas}=0' \
+    'kubectl apply -f test/harness/mrap.yaml' \
+    'kubectl wait managedresourceactivationpolicy.apiextensions.crossplane.io runtime-activation --for condition=Healthy' \
+    'kubectl -n crossplane-system wait deployment/provider-checkmarx-abc123 --for=jsonpath={.status.availableReplicas}=1' \
+    'kubectl wait providerrevision.pkg -l pkg.crossplane.io/package=provider-checkmarx --for condition=RuntimeActive --timeout' \
+    'create secret generic provider-secret' \
+    'in-use.crossplane.io'
+}
+
+@test "mrap.yaml activates only the Project MRD" {
+  grep -qx '  name: runtime-activation' "$ROOT/test/harness/mrap.yaml"
+  [ "$(grep -c '^ *- ' "$ROOT/test/harness/mrap.yaml")" -eq 1 ]
+  mrd=$(grep '^ *- ' "$ROOT/test/harness/mrap.yaml" | sed 's/^ *- //')
+  grep -qx "  name: $mrd" "$ROOT/package/crds/project.checkmarx.m.clifton.quest_projects.yaml"
+}
+
+@test "live mode keeps the chart default activation policy and asserts nothing about the runtime" {
+  E2E_TARGET=live e2e
+  [ "$status" -eq 0 ]
+  ! grep -q -E 'managedresourceactivationpolicy|mrap.yaml|RuntimeActive|replicas' "$CALLS"
 }
