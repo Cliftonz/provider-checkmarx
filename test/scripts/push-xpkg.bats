@@ -10,7 +10,7 @@ setup() {
   printf '#!/usr/bin/env bash\necho "$(basename "$0") $*" >> "%s"\n' "$CALLS" > "$BATS_TEST_TMPDIR/recorder"
   stub curl "cp '$BATS_TEST_TMPDIR/recorder' \"\$2\""
   cd "$BATS_TEST_TMPDIR"
-  echo 'CROSSPLANE_CLI_VERSION = v2.2.1' > Makefile
+  echo 'CROSSPLANE_CLI_VERSION = v2.5.0' > Makefile
   mkdir -p xpkg/linux_amd64 xpkg/linux_arm64
   touch xpkg/linux_amd64/provider-checkmarx-v0.1.0.xpkg xpkg/linux_arm64/provider-checkmarx-v0.1.0.xpkg
 }
@@ -28,7 +28,7 @@ setup() {
   run "$ROOT/hack/push-xpkg.sh" registry.example/org/repo:v0.1.0
   [ "$status" -eq 0 ]
   grep -qF "curl -fsSLo" "$CALLS"
-  grep -qF "https://releases.crossplane.io/stable/v2.2.1/bin/linux_amd64/crank" "$CALLS"
+  grep -qF "https://cli.crossplane.io/stable/v2.5.0/bin/linux_amd64/crossplane" "$CALLS"
   grep -qxF "crossplane xpkg push --package-files xpkg/linux_amd64/provider-checkmarx-v0.1.0.xpkg --package-files xpkg/linux_arm64/provider-checkmarx-v0.1.0.xpkg registry.example/org/repo:v0.1.0" "$CALLS"
 }
 

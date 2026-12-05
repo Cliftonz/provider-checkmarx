@@ -9,7 +9,7 @@ set -euo pipefail
 ref=$1
 crossplane_version=$(sed -n 's/^CROSSPLANE_CLI_VERSION = //p' Makefile)
 bin=$(mktemp -d)
-curl -fsSLo "$bin/crossplane" "https://releases.crossplane.io/stable/${crossplane_version}/bin/linux_amd64/crank"
+curl -fsSLo "$bin/crossplane" "https://cli.crossplane.io/stable/${crossplane_version}/bin/linux_amd64/crossplane"
 chmod +x "$bin/crossplane"
 
 if out=$(docker buildx imagetools inspect "$ref" 2>&1); then
