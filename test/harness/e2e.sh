@@ -14,6 +14,9 @@ kind export kubeconfig --name "$CLUSTER" --kubeconfig "$KUBECONFIG"
 
 make controlplane.up KIND_CLUSTER_NAME="$CLUSTER"
 kubectl -n crossplane-system wait --for=condition=Available deployment --all --timeout=5m
+if [ -z "${E2E_PACKAGE:-}" ]; then
+  make local.xpkg.init
+fi
 if [ "${E2E_TARGET:-kind}" != live ]; then
   kubectl delete managedresourceactivationpolicy.apiextensions.crossplane.io default
 fi

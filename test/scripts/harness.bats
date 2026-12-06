@@ -74,6 +74,7 @@ assert_calls_in_order() {
   grep -q 'kind: DeploymentRuntimeConfig' applied.yaml
   grep '^kubectl .*wait.* provider-checkmarx' "$CALLS" | grep -q Healthy
   ! grep -q '^make build' "$CALLS"
+  ! grep -q '^make local.xpkg.init' "$CALLS"
 }
 
 @test "kind mode applies the ProviderConfig with the harness credentials and waits for it to reconcile, running no example" {
@@ -106,11 +107,12 @@ assert_calls_in_order() {
   ! grep -q 'ignore-not-found' "$CALLS"
 }
 
-@test "kind mode deletes the chart default activation policy before a locally built provider is deployed" {
+@test "local build mode runs local.xpkg.init before deleting the default activation policy" {
   stub_harness_environment
   run test/harness/e2e.sh
   [ "$status" -eq 0 ]
   assert_calls_in_order 'kubectl -n crossplane-system wait --for=condition=Available deployment --all' \
+    'make local.xpkg.init' \
     'kubectl delete managedresourceactivationpolicy.apiextensions.crossplane.io default' \
     'make e2e.provider'
 }
